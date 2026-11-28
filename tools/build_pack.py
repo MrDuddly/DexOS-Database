@@ -39,6 +39,10 @@ def main():
             sys.exit(f"{a.db}: needs index.txt and pokemon/")
         shutil.copytree(src, os.path.join(PACK, "pokemon"), dirs_exist_ok=True)
         shutil.copy(os.path.join(a.db, "index.txt"), os.path.join(PACK, "index.txt"))
+        if os.path.isdir(os.path.join(a.db, "icons")):           # game icons (DexOS tools/make_game_icons.py)
+            shutil.copytree(os.path.join(a.db, "icons"), os.path.join(PACK, "icons"), dirs_exist_ok=True)
+        if os.path.isdir(os.path.join(a.db, "themes")):          # themes made with DexOS tools/themes.py build
+            shutil.copytree(os.path.join(a.db, "themes"), os.path.join(PACK, "themes"), dirs_exist_ok=True)
     n = 0
     for f in sorted(os.listdir(PNG)):
         if not f.endswith(".png") or not f[:4].isdigit():
@@ -49,11 +53,32 @@ def main():
         with open(os.path.join(PACK, "sprites", f[:4] + "_s.spr"), "wb") as o:
             o.write(P.sprite_bytes(img.width, img.height, list(img.getdata())))
         n += 1
+    ip = os.path.join(ROOT, "icons_png")                       # game icons: icons_png/<slug>.png -> pack/icons/<slug>.spr
+    if os.path.isdir(ip):
+        os.makedirs(os.path.join(PACK, "icons"), exist_ok=True)
+        alias = {"black2": "black-2", "white2": "white-2", "saphire": "sapphire", "za": "legends-za",
+                 "ultrasun": "ultra-sun", "ultramoon": "ultra-moon"}
+        for f in sorted(os.listdir(ip)):
+            if f.lower().endswith(".png"):
+                img = Image.open(os.path.join(ip, f)).convert("RGBA")
+                name = alias.get(f[:-4].lower(), f[:-4].lower())
+                with open(os.path.join(PACK, "icons", name + ".spr"), "wb") as o:
+                    o.write(P.sprite_bytes(img.width, img.height, list(img.getdata())))
     files = []
     pj = os.path.join(PACK, "pokemon")
     if os.path.isdir(pj):
         files += ["pokemon/" + x for x in sorted(os.listdir(pj)) if x.endswith(".json")]
     files += ["sprites/" + x for x in sorted(os.listdir(os.path.join(PACK, "sprites"))) if x.endswith("_s.spr")]
+    ic = os.path.join(PACK, "icons")
+    if os.path.isdir(ic):
+        files += ["icons/" + x for x in sorted(os.listdir(ic)) if x.endswith(".spr")]
+    th = os.path.join(PACK, "themes")
+    if os.path.isdir(th):
+        for n in sorted(os.listdir(th)):
+            if os.path.isdir(os.path.join(th, n)):
+                files += [f"themes/{n}/{x}" for x in sorted(os.listdir(os.path.join(th, n))) if x.endswith((".cfg", ".tim"))]
+        if os.path.exists(os.path.join(th, "index.txt")):
+            files.append("themes/index.txt")
     if os.path.exists(os.path.join(PACK, "index.txt")):
         files.append("index.txt")                  # LAST: an interrupted install never leaves a dangling index
     lines = ["DEXOS-PACK 1"]
